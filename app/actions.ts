@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { ensureSchema } from "@/lib/ensure-schema";
 import { checklists, completions, sessionFinishes, symptomLogs } from "@/lib/schema";
 import { MAX_ROUNDS, advanceKey, isValidSlot } from "@/lib/progress";
 import { getProtocol } from "@/content/protocols";
@@ -28,6 +29,7 @@ export async function setExerciseDone(
   exerciseId: string,
   done: boolean,
 ) {
+  await ensureSchema();
   assertSlot(week, attempt, session);
   if (done) {
     await db.insert(completions).values({ week, attempt, session, exerciseId }).onConflictDoNothing();
@@ -57,6 +59,7 @@ export type CheckIn = {
 };
 
 export async function finishSession(week: number, attempt: number, session: string, checkIn: CheckIn | null) {
+  await ensureSchema();
   assertSlot(week, attempt, session);
   await db.insert(sessionFinishes).values({ week, attempt, session }).onConflictDoNothing();
   if (checkIn) {
@@ -77,6 +80,7 @@ export async function finishSession(week: number, attempt: number, session: stri
 }
 
 export async function reopenSession(week: number, attempt: number, session: string) {
+  await ensureSchema();
   assertSlot(week, attempt, session);
   await db
     .delete(sessionFinishes)
@@ -88,6 +92,7 @@ export async function reopenSession(week: number, attempt: number, session: stri
 
 /** "Move on anyway": unlock the next week even though this round had symptoms. */
 export async function moveOnAnyway(week: number, attempt: number) {
+  await ensureSchema();
   assertRound(week, attempt);
   const key = advanceKey(week, attempt);
   await db
@@ -100,6 +105,7 @@ export async function moveOnAnyway(week: number, attempt: number) {
 const checklistKeys = new Set(readiness.items.map((i) => i.key));
 
 export async function setChecklist(key: string, checked: boolean) {
+  await ensureSchema();
   if (!checklistKeys.has(key)) throw new Error("Unknown item");
   await db
     .insert(checklists)
@@ -109,6 +115,7 @@ export async function setChecklist(key: string, checked: boolean) {
 }
 
 export async function deleteLog(id: number) {
+  await ensureSchema();
   await db.delete(symptomLogs).where(eq(symptomLogs.id, id));
   revalidatePath("/log");
 }
