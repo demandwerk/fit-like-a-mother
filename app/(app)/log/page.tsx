@@ -38,7 +38,8 @@ export default async function Log() {
                     {new Date(`${l.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
                   </span>
                   <span className="text-base text-muted">
-                    Wk {l.week} · {slotLabel(l.session)}
+                    Wk {l.week}
+                    {l.attempt > 1 ? ` · Round ${l.attempt}` : ""} · {slotLabel(l.session)}
                   </span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">

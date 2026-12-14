@@ -43,7 +43,7 @@ export default function BreathPacer({ durationSec, inhaleSec, exhaleSec, cue, on
   };
 
   const label = finished ? "Nice work" : elapsed === 0 ? "Ready" : inhaling ? "Inhale" : "Exhale + lift";
-  const sub = finished ? "2 minutes done" : elapsed === 0 ? `${inhaleSec}s in · ${exhaleSec}s out` : inhaling ? "Expand belly, ribs, pelvic floor" : "Lift the pelvic floor, draw in";
+  const sub = finished ? `${durationSec >= 60 && durationSec % 60 === 0 ? `${durationSec / 60} minute${durationSec === 60 ? "" : "s"}` : `${durationSec} seconds`} done` : elapsed === 0 ? `${inhaleSec}s in · ${exhaleSec}s out` : inhaling ? "Expand belly, ribs, pelvic floor" : "Lift the pelvic floor, draw in";
 
   return (
     <div className="text-center">

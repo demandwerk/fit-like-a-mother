@@ -1,14 +1,13 @@
 import { getProtocol } from "@/content/protocols";
 import { backOff, exhaleRule } from "@/content/guide";
 import type { Exercise } from "@/content/types";
-import { getFinishes } from "@/lib/data";
-import { currentWeek } from "@/lib/progress";
+import { getProgress } from "@/lib/data";
 import PageHeader from "@/components/PageHeader";
 
 export const dynamic = "force-dynamic";
 
 export default async function Guide() {
-  const week = currentWeek(await getFinishes());
+  const week = (await getProgress()).plan.week;
   const p = getProtocol(week)!;
   const same = p.sessions.every((s) => s.exercises.map((e) => e.id).join() === p.sessions[0].exercises.map((e) => e.id).join());
 

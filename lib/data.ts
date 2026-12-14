@@ -1,28 +1,68 @@
 import "server-only";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, like } from "drizzle-orm";
 import { db } from "./db";
 import { checklists, completions, sessionFinishes, symptomLogs } from "./schema";
-import type { Finish, Tick } from "./progress";
+import { computePlan, type Finish, type LogFlag, type Tick } from "./progress";
 
 export async function getFinishes(): Promise<Finish[]> {
   const rows = await db.select().from(sessionFinishes);
-  return rows.map((r) => ({ week: r.week, session: r.session, finishedAt: r.finishedAt.toISOString() }));
+  return rows.map((r) => ({
+    week: r.week,
+    attempt: r.attempt,
+    session: r.session,
+    finishedAt: r.finishedAt.toISOString(),
+  }));
 }
 
-export async function getTicks(week: number, session?: string): Promise<Tick[]> {
-  const where = session
-    ? and(eq(completions.week, week), eq(completions.session, session))
-    : eq(completions.week, week);
-  const rows = await db
-    .select({ week: completions.week, session: completions.session, exerciseId: completions.exerciseId })
+export async function getTicks(week: number, attempt: number, session?: string): Promise<Tick[]> {
+  const conds = [eq(completions.week, week), eq(completions.attempt, attempt)];
+  if (session) conds.push(eq(completions.session, session));
+  return db
+    .select({
+      week: completions.week,
+      attempt: completions.attempt,
+      session: completions.session,
+      exerciseId: completions.exerciseId,
+    })
     .from(completions)
-    .where(where);
-  return rows;
+    .where(and(...conds));
 }
 
 export async function getLogs(limit?: number) {
   const q = db.select().from(symptomLogs).orderBy(desc(symptomLogs.createdAt));
   return limit ? q.limit(limit) : q;
+}
+
+async function getLogFlags(): Promise<LogFlag[]> {
+  const rows = await db
+    .select({
+      week: symptomLogs.week,
+      attempt: symptomLogs.attempt,
+      leaking: symptomLogs.leaking,
+      heaviness: symptomLogs.heaviness,
+      doming: symptomLogs.doming,
+      pain: symptomLogs.pain,
+    })
+    .from(symptomLogs);
+  return rows.map((r) => ({
+    week: r.week,
+    attempt: r.attempt,
+    symptomatic: r.leaking || r.heaviness || r.doming || r.pain,
+  }));
+}
+
+async function getAdvanced(): Promise<Set<string>> {
+  const rows = await db
+    .select({ key: checklists.key })
+    .from(checklists)
+    .where(and(like(checklists.key, "advance:%"), eq(checklists.checked, true)));
+  return new Set(rows.map((r) => r.key));
+}
+
+/** Everything needed to work out where she is. */
+export async function getProgress() {
+  const [finishes, logs, advanced] = await Promise.all([getFinishes(), getLogFlags(), getAdvanced()]);
+  return { finishes, plan: computePlan(finishes, logs, advanced) };
 }
 
 export async function getChecklist(): Promise<Record<string, boolean>> {

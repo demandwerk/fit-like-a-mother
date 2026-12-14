@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
-import { getFinishes } from "@/lib/data";
-import { currentWeek } from "@/lib/progress";
+import { getProgress } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
 export default async function WeekIndex() {
-  redirect(`/week/${currentWeek(await getFinishes())}`);
+  const { plan } = await getProgress();
+  redirect(`/week/${plan.week}`);
 }

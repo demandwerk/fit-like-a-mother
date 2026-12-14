@@ -7,6 +7,7 @@ import BreathPacer from "./timers/BreathPacer";
 import FlickCounter from "./timers/FlickCounter";
 import HoldTimer from "./timers/HoldTimer";
 import RepCounter from "./timers/RepCounter";
+import TimedHold from "./timers/TimedHold";
 import { useCallback } from "react";
 
 type Props = {
@@ -37,9 +38,12 @@ export default function ExerciseSheet({ exercise, done, onClose, onDone }: Props
 
           <div className="my-4 border-t-[3px] border-dashed border-line/25" />
 
-          <div key={exercise.id}>
+          <div key={`${exercise.id}:${exercise.dose}`}>
             {exercise.timer?.kind === "breath" && <BreathPacer {...exercise.timer} cue={cue} onComplete={complete} />}
-            {exercise.timer?.kind === "hold" && <HoldTimer {...exercise.timer} cue={cue} onComplete={complete} />}
+            {exercise.timer?.kind === "hold" && (
+              <HoldTimer {...exercise.timer} storageKey={`${exercise.id}:${exercise.timer.holdSec}`} cue={cue} onComplete={complete} />
+            )}
+            {exercise.timer?.kind === "timed" && <TimedHold {...exercise.timer} cue={cue} onComplete={complete} />}
             {exercise.timer?.kind === "flicks" && <FlickCounter {...exercise.timer} cue={cue} onComplete={complete} />}
             {exercise.timer?.kind === "reps" && <RepCounter {...exercise.timer} cue={cue} onComplete={complete} />}
           </div>

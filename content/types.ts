@@ -25,6 +25,16 @@ export type TimerConfig =
       restSec: number;
     }
   | {
+      /** Count-down holds, e.g. a 20 sec side plank per side. */
+      kind: "timed";
+      sets: number;
+      seconds: number;
+      /** Hold each side in turn within a set. */
+      perSide?: boolean;
+      /** Rest between holds (side switches and sets). */
+      restSec: number;
+    }
+  | {
       kind: "reps";
       sets: number;
       reps: number;

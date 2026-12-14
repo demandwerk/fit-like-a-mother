@@ -13,14 +13,16 @@ type Props = {
   minHoldSec: number;
   maxHoldSec: number;
   relaxSec: number;
+  /** Remembers this device's chosen hold length per exercise + default. */
+  storageKey: string;
   cue: (c: Cue) => void;
   onComplete: () => void;
 };
 
 const LEAD_IN = 3;
-const HOLD_KEY = "flam:holdSec";
 
-export default function HoldTimer({ reps, holdSec: defaultHold, minHoldSec, maxHoldSec, relaxSec, cue, onComplete }: Props) {
+export default function HoldTimer({ reps, holdSec: defaultHold, minHoldSec, maxHoldSec, relaxSec, storageKey, cue, onComplete }: Props) {
+  const HOLD_KEY = `flam:holdSec:${storageKey}`;
   const [hold, setHold] = useState(defaultHold);
   const { running, elapsed, start, pause, reset } = useClock();
   useWakeLock(running);
@@ -29,7 +31,7 @@ export default function HoldTimer({ reps, holdSec: defaultHold, minHoldSec, maxH
     const saved = Number(localStorage.getItem(HOLD_KEY));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- restore this device's last hold length
     if (saved >= minHoldSec && saved <= maxHoldSec) setHold(saved);
-  }, [minHoldSec, maxHoldSec]);
+  }, [HOLD_KEY, minHoldSec, maxHoldSec]);
 
   const changeHold = (d: number) => {
     const v = Math.min(maxHoldSec, Math.max(minHoldSec, hold + d));

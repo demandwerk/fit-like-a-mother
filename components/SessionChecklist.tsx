@@ -10,6 +10,8 @@ import ExerciseSheet from "./ExerciseSheet";
 
 type Props = {
   week: number;
+  /** Round of the week (1 unless the week is being repeated). */
+  attempt: number;
   slot: string;
   exercises: Exercise[];
   ticked: string[];
@@ -18,7 +20,7 @@ type Props = {
   afterFinishHref?: string;
 };
 
-export default function SessionChecklist({ week, slot, exercises, ticked, finished, afterFinishHref }: Props) {
+export default function SessionChecklist({ week, attempt, slot, exercises, ticked, finished, afterFinishHref }: Props) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [optimistic, setOptimistic] = useOptimistic(new Set(ticked), (s: Set<string>, [id, on]: [string, boolean]) => {
@@ -37,7 +39,7 @@ export default function SessionChecklist({ week, slot, exercises, ticked, finish
       setOptimistic([id, on]);
       try {
         setError(null);
-        await setExerciseDone(week, slot, id, on);
+        await setExerciseDone(week, attempt, slot, id, on);
       } catch {
         setError("Couldn't save that tick. Check your connection and try again.");
       }
@@ -46,7 +48,7 @@ export default function SessionChecklist({ week, slot, exercises, ticked, finish
   const finish = async (checkIn: CheckIn | null) => {
     setSaving(true);
     try {
-      await finishSession(week, slot, checkIn);
+      await finishSession(week, attempt, slot, checkIn);
       setCheckInOpen(false);
       if (afterFinishHref) router.replace(afterFinishHref, { scroll: true });
       else router.refresh();
@@ -99,7 +101,7 @@ export default function SessionChecklist({ week, slot, exercises, ticked, finish
         {finished ? (
           <div className="card flex items-center justify-between gap-3 px-5 py-4">
             <div className="font-cond text-2xl font-extrabold uppercase">✓ Finished</div>
-            <button onClick={() => startTransition(() => reopenSession(week, slot))} className="text-lg font-semibold text-muted underline">
+            <button onClick={() => startTransition(() => reopenSession(week, attempt, slot))} className="text-lg font-semibold text-muted underline">
               Reopen
             </button>
           </div>

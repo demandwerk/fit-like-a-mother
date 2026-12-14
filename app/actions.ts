@@ -6,22 +6,42 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { checklists, completions, sessionFinishes, symptomLogs } from "@/lib/schema";
-import { isValidSlot } from "@/lib/progress";
+import { MAX_ROUNDS, advanceKey, isValidSlot } from "@/lib/progress";
+import { getProtocol } from "@/content/protocols";
 import { AUTH_COOKIE, passcodeToken, safeEqual } from "@/lib/auth";
 import { readiness } from "@/content/guide";
 
-function assertSlot(week: number, session: string) {
-  if (!Number.isInteger(week) || !isValidSlot(week, session)) throw new Error("Unknown session");
+function assertRound(week: number, attempt: number) {
+  if (!Number.isInteger(week) || !getProtocol(week)) throw new Error("Unknown week");
+  if (!Number.isInteger(attempt) || attempt < 1 || attempt > MAX_ROUNDS) throw new Error("Unknown round");
 }
 
-export async function setExerciseDone(week: number, session: string, exerciseId: string, done: boolean) {
-  assertSlot(week, session);
+function assertSlot(week: number, attempt: number, session: string) {
+  assertRound(week, attempt);
+  if (!isValidSlot(week, session)) throw new Error("Unknown session");
+}
+
+export async function setExerciseDone(
+  week: number,
+  attempt: number,
+  session: string,
+  exerciseId: string,
+  done: boolean,
+) {
+  assertSlot(week, attempt, session);
   if (done) {
-    await db.insert(completions).values({ week, session, exerciseId }).onConflictDoNothing();
+    await db.insert(completions).values({ week, attempt, session, exerciseId }).onConflictDoNothing();
   } else {
     await db
       .delete(completions)
-      .where(and(eq(completions.week, week), eq(completions.session, session), eq(completions.exerciseId, exerciseId)));
+      .where(
+        and(
+          eq(completions.week, week),
+          eq(completions.attempt, attempt),
+          eq(completions.session, session),
+          eq(completions.exerciseId, exerciseId),
+        ),
+      );
   }
   revalidatePath("/", "layout");
 }
@@ -36,13 +56,14 @@ export type CheckIn = {
   date: string;
 };
 
-export async function finishSession(week: number, session: string, checkIn: CheckIn | null) {
-  assertSlot(week, session);
-  await db.insert(sessionFinishes).values({ week, session }).onConflictDoNothing();
+export async function finishSession(week: number, attempt: number, session: string, checkIn: CheckIn | null) {
+  assertSlot(week, attempt, session);
+  await db.insert(sessionFinishes).values({ week, attempt, session }).onConflictDoNothing();
   if (checkIn) {
     const date = /^\d{4}-\d{2}-\d{2}$/.test(checkIn.date) ? checkIn.date : new Date().toISOString().slice(0, 10);
     await db.insert(symptomLogs).values({
       week,
+      attempt,
       session,
       date,
       leaking: !!checkIn.leaking,
@@ -55,9 +76,24 @@ export async function finishSession(week: number, session: string, checkIn: Chec
   revalidatePath("/", "layout");
 }
 
-export async function reopenSession(week: number, session: string) {
-  assertSlot(week, session);
-  await db.delete(sessionFinishes).where(and(eq(sessionFinishes.week, week), eq(sessionFinishes.session, session)));
+export async function reopenSession(week: number, attempt: number, session: string) {
+  assertSlot(week, attempt, session);
+  await db
+    .delete(sessionFinishes)
+    .where(
+      and(eq(sessionFinishes.week, week), eq(sessionFinishes.attempt, attempt), eq(sessionFinishes.session, session)),
+    );
+  revalidatePath("/", "layout");
+}
+
+/** "Move on anyway": unlock the next week even though this round had symptoms. */
+export async function moveOnAnyway(week: number, attempt: number) {
+  assertRound(week, attempt);
+  const key = advanceKey(week, attempt);
+  await db
+    .insert(checklists)
+    .values({ key, checked: true })
+    .onConflictDoUpdate({ target: checklists.key, set: { checked: true, updatedAt: new Date() } });
   revalidatePath("/", "layout");
 }
 
