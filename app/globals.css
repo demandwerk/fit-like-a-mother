@@ -1,26 +1,121 @@
 @import "tailwindcss";
 
+/* American-traditional flash palette. Light = the teal heather tee, dark = night ink. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --bg: #3d7c7d;
+  --bg-deep: #326a6b;
+  --on-bg: #0f1c24;
+  --on-bg-muted: #173c44;
+  --surface: #f7f0e1;
+  --surface-2: #ece2cb;
+  --text: #14202b;
+  --muted: #5b584f;
+  --line: #14202b;
+  --ink: #14202b;
+  --cream: #f7f0e1;
+  --gold: #e0a526;
+  --red: #c2381f;
+  --teal: #2f6f73;
+  --accent: #c2381f;
+  --accent-text: #fff8ec;
+  --ok: #2f6f73;
+  --on-teal: #f7f0e1;
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --bg: #0e1920;
+    --bg-deep: #0a1318;
+    --on-bg: #f3e9d2;
+    --on-bg-muted: #9fb7b4;
+    --surface: #172631;
+    --surface-2: #1f3340;
+    --text: #f3e9d2;
+    --muted: #a9b3ad;
+    --line: #04090c;
+    --teal: #5fb3ad;
+    --accent: #e0553a;
+    --red: #ef7a5e;
+    --on-teal: #0e1920;
+    --ok: #5fb3ad;
+    color-scheme: dark;
   }
 }
 
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-deep: var(--bg-deep);
+  --color-on-bg: var(--on-bg);
+  --color-on-bg-muted: var(--on-bg-muted);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-cream: var(--cream);
+  --color-gold: var(--gold);
+  --color-red: var(--red);
+  --color-teal: var(--teal);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-ok: var(--ok);
+  --color-on-teal: var(--on-teal);
+  --font-sans: var(--font-barlow), system-ui, sans-serif;
+  --font-cond: var(--font-barlow-cond), system-ui, sans-serif;
+  --font-display: var(--font-rye), Georgia, serif;
+}
+
+html {
+  background: var(--bg);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg);
+  /* Subtle heather texture, like the tee. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  color: var(--on-bg);
+  -webkit-tap-highlight-color: transparent;
+  min-height: 100dvh;
+}
+
+@utility card {
+  background: var(--surface);
+  color: var(--text);
+  border: 3px solid var(--line);
+  border-radius: 1.25rem;
+  box-shadow: 4px 4px 0 var(--line);
+}
+
+@utility flash-btn {
+  border: 3px solid var(--line);
+  border-radius: 999px;
+  box-shadow: 3px 3px 0 var(--line);
+  font-family: var(--font-cond);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: transform 80ms ease, box-shadow 80ms ease;
+  &:active {
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 0 var(--line);
+  }
+}
+
+@keyframes stamp {
+  0% { transform: scale(0.4) rotate(-20deg); opacity: 0; }
+  60% { transform: scale(1.15) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
+}
+.stamp { animation: stamp 260ms ease-out both; }
+
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.sheet-in { animation: sheet-in 240ms cubic-bezier(.2,.8,.2,1) both; }
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.fade-in { animation: fade-in 200ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp, .sheet-in, .fade-in { animation: none; }
 }
